@@ -45,6 +45,7 @@ Route::get('monthly', [TimeTrackController::class, 'monthly'])->name('time-track
 
 Route::get('/book-conference', \App\Filament\Pages\BookConference::class)->name('book-conference.index');
 Route::get('/book-conference/success', \App\Filament\Pages\SuccessBooking::class)->name('book-conference.success');
+Route::get('/user/create', \App\Filament\Pages\CreatePublicUser::class)->name('user.create');
 
 // Route::get('/external/rfid-scan', function(Request $request) {
 //     $uidResult = $request->input('UIDresult');

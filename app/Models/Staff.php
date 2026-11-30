@@ -175,7 +175,7 @@ class Staff extends Model
                     FormComponents\Select::make('card_id')
                         ->label('Set Card ID')
                         ->options(function() {
-                            $ids = self::all()->pluck('card_id')->toArray();
+                            $ids = self::whereNotNull('card_id')->pluck('card_id')->toArray();
 
                             return \App\Models\Card::where('type', 'Staff')->whereNotIn('id', $ids)->get()->pluck('code', 'id')->toArray();
                         })
