@@ -126,7 +126,6 @@ class CashLogResource extends Resource
                 InfolistComponents\ViewEntry::make('Check Outs')
                     ->label('')
                     ->view('infolists.components.cash-log.check-outs')
-                    ->visible(auth()->user()->hasRole('Super Administrator'))
                     ->columnSpan('full'),
             ]);
     }
