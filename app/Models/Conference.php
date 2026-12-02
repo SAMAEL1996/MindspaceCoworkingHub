@@ -36,7 +36,6 @@ class Conference extends Model
         'book_by',
         'start_at',
         'duration',
-        'event',
         'members',
         'host',
         'email',
@@ -103,7 +102,7 @@ class Conference extends Model
 
         return collect($dates)
             ->filter()
-            ->map(fn ($date) => Carbon::parse($date . ' ' . $data['time']))
+            ->map(fn ($date) => Carbon::parse($date . ' ' . $data['time'], config('app.timezone')))
             ->unique(fn (Carbon $dateTime) => $dateTime->format('Y-m-d H:i'))
             ->sortBy(fn (Carbon $dateTime) => $dateTime->timestamp)
             ->values()
@@ -206,140 +205,144 @@ class Conference extends Model
     public static function getForm()
     {
         return [
-            FormComponents\ToggleButtons::make('package')
-                ->label('Package Type')
-                ->options([
-                    '1' => 'Package 1 (Up to 8 pax)',
-                    '2' => 'Package 2 (10 - 15 pax)',
-                ])
-                ->live()
-                ->required()
-                ->columnSpan('full')
-                ->inline()
-                ->extraAttributes([
-                    'class' => 'flex justify-center items-center space-x-4',
-                ])
-                ->afterStateUpdated(function($state, $set, $get) {
-                    $rate = Conference::getRateAmount((int)$state, (int)$get('duration'));
-
-                    $set('total_amount', $rate);
-                }),
-            FormComponents\TextInput::make('event')
-                ->label('Event Name')
-                ->required(),
-            FormComponents\TextInput::make('host')
-                ->label('Name of POC')
-                ->required(),
-            FormComponents\TextInput::make('contact_no')
-                ->tel()
-                ->required(),
-            FormComponents\TextInput::make('members')
-                ->label('Total # of guests including POC')
-                ->numeric()
-                ->minValue(1)
-                ->required(),
-            FormComponents\Toggle::make('recurring')
-                ->label('Recurring Dates')
-                ->live(),
-            FormComponents\Fieldset::make('Schedule')
+            FormComponents\Section::make()
                 ->schema([
-                    FormComponents\DatePicker::make('date')
-                        ->label('Date')
-                        ->required(fn ($get) => ! $get('recurring'))
-                        ->displayFormat('d F Y')
-                        ->timezone('Asia/Manila')
-                        ->visible(fn ($get) => ! $get('recurring'))
-                        ->native(false)
-                        ->placeholder('Select date'),
-                    FormComponents\ViewField::make('recurring_dates')
-                        ->label('Recurring Dates')
-                        ->view('forms.components.conference-booking.recurring-dates-calendar')
-                        ->visible(fn ($get) => (bool) $get('recurring'))
-                        ->dehydrated(true)
-                        ->default([])
-                        ->rules([
-                            fn ($get): \Closure => function (string $attribute, $value, \Closure $fail) use ($get) {
-                                if (! $get('recurring')) {
-                                    return;
-                                }
-
-                                if (! is_array($value) || blank($value)) {
-                                    $fail('Please select at least one recurring date.');
-                                }
-                            },
+                    FormComponents\ToggleButtons::make('package')
+                        ->label('Package Type')
+                        ->options([
+                            '1' => 'Package 1 (Up to 5 pax)',
+                            '2' => 'Package 2 (8 - 10 pax)',
                         ])
-                        ->columnSpanFull(),
-                    FormComponents\Select::make('time')
-                        ->label('Time')
-                        ->required()
-                        ->options(\App\Library\Helper::get12HourTimeSelectOptions())
-                        ->placeholder('Select Time')
-                        ->native(false),
-                    FormComponents\TextInput::make('duration')
-                        ->label('Duration')
-                        ->integer()
                         ->live()
-                        ->minValue(1)
                         ->required()
-                        ->afterStateUpdated(function($state, $set, $get) {
-                            $rate = Conference::getRateAmount((int)$get('package'), (int)$state);
-
-                            $set('total_amount', $rate);
-                        })
-                        ->placeholder('in hours'),
-                ])
-                ->columns(3)
-                ->columnSpan('full'),
-            FormComponents\Grid::make(2)
-                ->schema([
-                    FormComponents\TextInput::make('total_amount')
-                        ->label('TOTAL AMOUNT TO PAID')
-                        ->disabled()
-                        ->dehydrated()
-                        ->columnSpan('1')
+                        ->columnSpan('full')
+                        ->inline()
                         ->extraAttributes([
                             'class' => 'flex justify-center items-center space-x-4',
                         ])
-                        ->live(),
-                    FormComponents\Grid::make(3)
+                        ->afterStateUpdated(function($state, $set, $get) {
+                            $rate = Conference::getRateAmount((int)$state, (int)$get('duration'));
+
+                            $set('total_amount', $rate);
+                        }),
+                    FormComponents\Grid::make(2)
                         ->schema([
-                            FormComponents\Toggle::make('apply_discount')
-                                ->label('Apply Discount')
-                                ->live()
-                                ->afterStateUpdated(function($state, $set, $get) {
-                                    if(!$state) {
-                                        $rate = Conference::getRateAmount((int)$get('package'), (int)$get('duration'));
-                                        $set('total_amount', $rate);
-                                        $set('discount', 0);
-                                    }
-                                })
-                                ->inline(false),
-                            FormComponents\TextInput::make('discount')
-                                ->label('Discount')
-                                ->minValue(0)
+                            FormComponents\TextInput::make('host')
+                                ->label('Name of POC')
+                                ->required(),
+                            FormComponents\TextInput::make('contact_no')
+                                ->tel()
+                                ->required(),
+                            FormComponents\TextInput::make('members')
+                                ->label('Total # of guests including POC')
                                 ->numeric()
-                                ->visible(fn($get) => $get('apply_discount'))
-                                ->afterStateUpdated(function($state, $set, $get) {
-                                    $rate = Conference::getRateAmount((int)$get('package'), (int)$get('duration'));
+                                ->minValue(1)
+                                ->required(),
+                        ]),
+                    FormComponents\Toggle::make('recurring')
+                        ->label('Recurring Dates')
+                        ->live(),
+                    FormComponents\Fieldset::make('Schedule')
+                        ->schema([
+                            FormComponents\DatePicker::make('date')
+                                ->label('Date')
+                                ->required(fn ($get) => ! $get('recurring'))
+                                ->displayFormat('d F Y')
+                                ->timezone('Asia/Manila')
+                                ->minDate(Carbon::today('Asia/Manila'))
+                                ->visible(fn ($get) => ! $get('recurring'))
+                                ->native(false)
+                                ->placeholder('Select date'),
+                            FormComponents\ViewField::make('recurring_dates')
+                                ->label('Recurring Dates')
+                                ->view('forms.components.conference-booking.recurring-dates-calendar')
+                                ->visible(fn ($get) => (bool) $get('recurring'))
+                                ->dehydrated(true)
+                                ->default([])
+                                ->rules([
+                                    fn ($get): \Closure => function (string $attribute, $value, \Closure $fail) use ($get) {
+                                        if (! $get('recurring')) {
+                                            return;
+                                        }
 
-                                    $discount = (float) $state;
-                                    $discountValue = ($rate * $discount) / 100;
-                                    $total = $rate - $discountValue;
-
-                                    $set('total_amount', $total);
-                                })
+                                        if (! is_array($value) || blank($value)) {
+                                            $fail('Please select at least one recurring date.');
+                                        }
+                                    },
+                                ])
+                                ->columnSpanFull(),
+                            FormComponents\Select::make('time')
+                                ->label('Time')
+                                ->required()
+                                ->options(\App\Library\Helper::get12HourTimeSelectOptions())
+                                ->placeholder('Select Time')
+                                ->native(false),
+                            FormComponents\TextInput::make('duration')
+                                ->label('Duration')
+                                ->integer()
                                 ->live()
-                                ->columnSpan(2)
-                        ])
-                        ->columnSpan(1)
-                ])
-                ->visible(function($get) {
-                    if($get('package') && $get('duration')) {
-                        return true;
-                    }
+                                ->minValue(1)
+                                ->required()
+                                ->afterStateUpdated(function($state, $set, $get) {
+                                    $rate = Conference::getRateAmount((int)$get('package'), (int)$state);
 
-                    return false;
-                })
+                                    $set('total_amount', $rate);
+                                })
+                                ->placeholder('in hours'),
+                        ])
+                        ->columns(3)
+                        ->columnSpan('full'),
+                    FormComponents\Grid::make(2)
+                        ->schema([
+                            FormComponents\TextInput::make('total_amount')
+                                ->label('TOTAL AMOUNT TO PAID')
+                                ->disabled()
+                                ->dehydrated()
+                                ->columnSpan('1')
+                                ->extraAttributes([
+                                    'class' => 'flex justify-center items-center space-x-4',
+                                ])
+                                ->live(),
+                            FormComponents\Grid::make(3)
+                                ->schema([
+                                    FormComponents\Toggle::make('apply_discount')
+                                        ->label('Apply Discount')
+                                        ->live()
+                                        ->afterStateUpdated(function($state, $set, $get) {
+                                            if(!$state) {
+                                                $rate = Conference::getRateAmount((int)$get('package'), (int)$get('duration'));
+                                                $set('total_amount', $rate);
+                                                $set('discount', 0);
+                                            }
+                                        })
+                                        ->inline(false),
+                                    FormComponents\TextInput::make('discount')
+                                        ->label('Discount')
+                                        ->minValue(0)
+                                        ->numeric()
+                                        ->visible(fn($get) => $get('apply_discount'))
+                                        ->afterStateUpdated(function($state, $set, $get) {
+                                            $rate = Conference::getRateAmount((int)$get('package'), (int)$get('duration'));
+
+                                            $discount = (float) $state;
+                                            $discountValue = ($rate * $discount) / 100;
+                                            $total = $rate - $discountValue;
+
+                                            $set('total_amount', $total);
+                                        })
+                                        ->live()
+                                        ->columnSpan(2)
+                                ])
+                                ->columnSpan(1)
+                        ])
+                        ->visible(function($get) {
+                            if($get('package') && $get('duration')) {
+                                return true;
+                            }
+
+                            return false;
+                        })
+                ])
 
         ];
     }
@@ -375,9 +378,6 @@ class Conference extends Model
                                 ->extraAttributes([
                                     'class' => 'flex justify-center items-center space-x-4',
                                 ]),
-                            FormComponents\TextInput::make('event')
-                                ->label('Event Name')
-                                ->required(),
                             FormComponents\TextInput::make('host')
                                 ->label('Name of POC')
                                 ->required(),
@@ -395,6 +395,7 @@ class Conference extends Model
                                         ->required()
                                         ->displayFormat('d F Y')
                                         ->timezone('Asia/Manila')
+                                        ->minDate(Carbon::today('Asia/Manila'))
                                         ->native(false),
                                     FormComponents\Select::make('time')
                                         ->label('Time')
@@ -418,11 +419,11 @@ class Conference extends Model
                                 ->columnSpan('full'),
                         ])
                         ->action(function ($data, $record) {
-                            $timeOfArrival = Carbon::parse($data['date'] . ' ' . $data['time']);
-                            if($timeOfArrival->copy()->subHour()->isPast()) {
+                            $timeOfArrival = Carbon::parse($data['date'] . ' ' . $data['time'], config('app.timezone'));
+                            if($timeOfArrival->isPast()) {
                                 Notification::make()
                                     ->title('Danger')
-                                    ->body('Date is already past.')
+                                    ->body('Date and time cannot be in the past.')
                                     ->danger()
                                     ->send();
 

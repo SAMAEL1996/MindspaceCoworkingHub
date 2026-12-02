@@ -55,7 +55,7 @@ class BookConference extends Component implements HasForms
                             ->required()
                             ->displayFormat('F d, Y')
                             ->timezone('Asia/Manila')
-                            ->minDate(now())
+                            ->minDate(Carbon::today('Asia/Manila'))
                             ->native(false),
                         FormComponents\Select::make('time')
                             ->label('Time')
@@ -92,7 +92,18 @@ class BookConference extends Component implements HasForms
             return;
         }
 
-        $timeOfArrival = Carbon::parse($data['date'] . ' ' . $data['time']);
+        $timeOfArrival = Carbon::parse($data['date'] . ' ' . $data['time'], config('app.timezone'));
+
+        if ($timeOfArrival->isPast()) {
+            Notification::make()
+                ->title('Error')
+                ->body('Date and time cannot be in the past.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
         $timeOfLeave = $timeOfArrival->copy()->addHours((int)$data['duration']);
         $checkStart = $timeOfArrival->copy()->subHour();
         $checkEnd = $timeOfLeave->copy()->addHour();

@@ -33,13 +33,13 @@ class CreateConference extends CreateRecord
         }
 
         $pastDates = collect($scheduleStartTimes)
-            ->filter(fn (Carbon $timeOfArrival) => $timeOfArrival->copy()->subHour()->isPast())
-            ->map(fn (Carbon $timeOfArrival) => $timeOfArrival->format('M d, Y'))
+            ->filter(fn (Carbon $timeOfArrival) => $timeOfArrival->isPast())
+            ->map(fn (Carbon $timeOfArrival) => $timeOfArrival->format('M d, Y g:i A'))
             ->values();
 
         if ($pastDates->isNotEmpty()) {
             Notification::make()
-                ->title('Some selected dates are already past.')
+                ->title('Some selected dates and times are already past.')
                 ->body($pastDates->join(', '))
                 ->danger()
                 ->send();
@@ -70,6 +70,8 @@ class CreateConference extends CreateRecord
 
         $rate = $data['total_amount'];
 
+        dd(true);
+
         $conferences = collect($scheduleStartTimes)
             ->map(function (Carbon $timeOfArrival) use ($data, $rate) {
                 return static::getModel()::create([
@@ -77,7 +79,6 @@ class CreateConference extends CreateRecord
                     'book_by' => auth()->user()->id,
                     'start_at' => $timeOfArrival->copy(),
                     'duration' => (int) $data['duration'],
-                    'event' => $data['event'],
                     'members' => $data['members'],
                     'host' => $data['host'],
                     'contact_no' => $data['contact_no'],
@@ -85,7 +86,6 @@ class CreateConference extends CreateRecord
                     'amount' => $rate,
                 ]);
             });
-
         $this->createdConferenceCount = $conferences->count();
 
         return $conferences->first();
