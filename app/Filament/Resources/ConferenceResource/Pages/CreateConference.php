@@ -70,8 +70,6 @@ class CreateConference extends CreateRecord
 
         $rate = $data['total_amount'];
 
-        dd(true);
-
         $conferences = collect($scheduleStartTimes)
             ->map(function (Carbon $timeOfArrival) use ($data, $rate) {
                 return static::getModel()::create([

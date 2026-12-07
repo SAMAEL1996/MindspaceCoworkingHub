@@ -357,7 +357,6 @@ class Conference extends Model
                         ->modalHeading('Edit Information')
                         ->fillForm(fn($record): array => [
                             'package' => $record->package_id,
-                            'event' => $record->event,
                             'host' => $record->host,
                             'contact_no' => $record->contact_no,
                             'members' => $record->members,
@@ -449,7 +448,6 @@ class Conference extends Model
                                 'package_id' => (int)$data['package'],
                                 'start_at' => $timeOfArrival->copy(),
                                 'duration' => (int)$data['duration'],
-                                'event' => $data['event'],
                                 'members' => $data['members'],
                                 'host' => $data['host'],
                                 'contact_no' => $data['contact_no'],
@@ -466,8 +464,6 @@ class Conference extends Model
                         ->visible(auth()->user()->hasRole('Super Administrator')),
                 ])
                 ->schema([
-                    InfolistComponents\TextEntry::make('event')
-                        ->label('Event'),
                     InfolistComponents\TextEntry::make('start_at')
                         ->label('Schedule')
                         ->formatStateUsing(function($record) {
