@@ -208,9 +208,9 @@ class Conference extends Model
     {
         $amount = 0;
         if($packageID == 1) {
-            if(5 < $additionalPerson && $additionalPerson >= 7) {
+            if(5 < $additionalPerson && $additionalPerson <= 7) {
                 $charge = Setting::getValue('conference-package-1-additional-person');
-                $amount = $additionalPerson * $charge;
+                $amount = ($additionalPerson - 5) * $charge;
             }
         }
 
@@ -357,7 +357,7 @@ class Conference extends Model
                                 ->columnSpan(1)
                         ])
                         ->visible(function($get) {
-                            if($get('package') && $get('duration')) {
+                            if($get('package') && $get('duration') && $get('members')) {
                                 return true;
                             }
 
