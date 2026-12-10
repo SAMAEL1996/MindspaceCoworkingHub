@@ -251,7 +251,9 @@ class Conference extends Model
                             FormComponents\TextInput::make('members')
                                 ->label('Total # of guests including POC')
                                 ->numeric()
-                                ->minValue(1)
+                                ->minValue(fn ($get) => $get('package') == 2 ? 8 : 1)
+                                ->maxValue(fn ($get) => $get('package') == 1 ? 7 : 10)
+                                ->disabled(fn ($get) => blank($get('package')))
                                 ->required()
                                 ->live()
                                 ->afterStateUpdated(function($state, $set, $get) {
@@ -407,6 +409,9 @@ class Conference extends Model
                             FormComponents\TextInput::make('members')
                                 ->label('Total # of guests including POC')
                                 ->numeric()
+                                ->minValue(fn ($get) => $get('package') == 2 ? 8 : 1)
+                                ->maxValue(fn ($get) => $get('package') == 1 ? 7 : 10)
+                                ->disabled(fn ($get) => blank($get('package')))
                                 ->required()
                                 ->live()
                                 ->afterStateUpdated(function($state, $set, $get) {
