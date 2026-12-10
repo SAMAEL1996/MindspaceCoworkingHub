@@ -165,11 +165,13 @@ class Conference extends Model
         $dailySale->save();
     }
 
-    public static function getRateAmount(int $packageId, int $duration)
+    public static function getRateAmount(int $packageId, int $duration, int $totalMembers)
     {
         $amount = 0;
 
         $rates = Rate::getConferenceRates($packageId);
+
+        $additionalPersonCharge = Conference::getAdditionalPersonCharge($packageId, $totalMembers);
 
         if($packageId == 1) {
             $additionalHours = Setting::getValue('conference-package-1-succeeding-hours');
@@ -199,6 +201,19 @@ class Conference extends Model
             $amount = $rates[12] + $additionalHoursRate;
         }
 
+        return $amount + $additionalPersonCharge;
+    }
+
+    public static function getAdditionalPersonCharge(int $packageID, int $additionalPerson)
+    {
+        $amount = 0;
+        if($packageID == 1) {
+            if(5 < $additionalPerson && $additionalPerson >= 7) {
+                $charge = Setting::getValue('conference-package-1-additional-person');
+                $amount = $additionalPerson * $charge;
+            }
+        }
+
         return $amount;
     }
 
@@ -221,7 +236,7 @@ class Conference extends Model
                             'class' => 'flex justify-center items-center space-x-4',
                         ])
                         ->afterStateUpdated(function($state, $set, $get) {
-                            $rate = Conference::getRateAmount((int)$state, (int)$get('duration'));
+                            $rate = Conference::getRateAmount((int)$state, (int)$get('duration'), (int)$get('members'));
 
                             $set('total_amount', $rate);
                         }),
@@ -237,7 +252,13 @@ class Conference extends Model
                                 ->label('Total # of guests including POC')
                                 ->numeric()
                                 ->minValue(1)
-                                ->required(),
+                                ->required()
+                                ->live()
+                                ->afterStateUpdated(function($state, $set, $get) {
+                                    $rate = Conference::getRateAmount((int)$get('package'), (int)$get('duration'), $state);
+
+                                    $set('total_amount', $rate);
+                                }),
                         ]),
                     FormComponents\Toggle::make('recurring')
                         ->label('Recurring Dates')
@@ -284,7 +305,7 @@ class Conference extends Model
                                 ->minValue(1)
                                 ->required()
                                 ->afterStateUpdated(function($state, $set, $get) {
-                                    $rate = Conference::getRateAmount((int)$get('package'), (int)$state);
+                                    $rate = Conference::getRateAmount((int)$get('package'), (int)$state, (int)$get('members'));
 
                                     $set('total_amount', $rate);
                                 })
@@ -310,7 +331,7 @@ class Conference extends Model
                                         ->live()
                                         ->afterStateUpdated(function($state, $set, $get) {
                                             if(!$state) {
-                                                $rate = Conference::getRateAmount((int)$get('package'), (int)$get('duration'));
+                                                $rate = Conference::getRateAmount((int)$get('package'), (int)$get('duration'), (int)$get('members'));
                                                 $set('total_amount', $rate);
                                                 $set('discount', 0);
                                             }
@@ -322,7 +343,7 @@ class Conference extends Model
                                         ->numeric()
                                         ->visible(fn($get) => $get('apply_discount'))
                                         ->afterStateUpdated(function($state, $set, $get) {
-                                            $rate = Conference::getRateAmount((int)$get('package'), (int)$get('duration'));
+                                            $rate = Conference::getRateAmount((int)$get('package'), (int)$get('duration'), (int)$get('members'));
 
                                             $discount = (float) $state;
                                             $discountValue = ($rate * $discount) / 100;
@@ -368,8 +389,8 @@ class Conference extends Model
                             FormComponents\ToggleButtons::make('package')
                                 ->label('Package Type')
                                 ->options([
-                                    '1' => 'Package 1 (Up to 8 pax)',
-                                    '2' => 'Package 2 (10 - 15 pax)',
+                                    '1' => 'Package 1 (Up to 5 pax)',
+                                    '2' => 'Package 2 (8 - 10 pax)',
                                 ])
                                 ->required()
                                 ->columnSpan('full')
@@ -386,7 +407,13 @@ class Conference extends Model
                             FormComponents\TextInput::make('members')
                                 ->label('Total # of guests including POC')
                                 ->numeric()
-                                ->required(),
+                                ->required()
+                                ->live()
+                                ->afterStateUpdated(function($state, $set, $get) {
+                                    $rate = Conference::getRateAmount((int)$get('package'), (int)$get('duration'), $state);
+
+                                    $set('total_amount', $rate);
+                                }),
                             FormComponents\Fieldset::make('Schedule')
                                 ->schema([
                                     FormComponents\DatePicker::make('date')
@@ -409,7 +436,7 @@ class Conference extends Model
                                         ->minValue(1)
                                         ->required()
                                         ->afterStateUpdated(function($state, $set, $get) {
-                                            $rate = Conference::getRateAmount((int)$get('package'), (int)$state);
+                                            $rate = Conference::getRateAmount((int)$get('package'), (int)$state, (int)$get('members'));
 
                                             $set('total_amount', $rate);
                                         }),
