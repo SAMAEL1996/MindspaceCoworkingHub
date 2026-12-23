@@ -316,14 +316,14 @@ class ListDailySales extends ListRecords
                                             ->searchable()
                                             ->options(function($get) {
                                                 if($this->checkInModel && get_class($this->checkInModel) == 'App\Models\MonthlyUser') {
-                                                    return Card::where('type', 'Monthly')->pluck('code', 'id');
+                                                    return Card::where('type', 'Monthly')->where('status', 'Active')->pluck('code', 'id');
                                                 } elseif($get('selected_option') == 'new_monthly') {
                                                     $monthlyIds = MonthlyUser::where('is_expired', false)->pluck('card_id')->toArray();
-                                                    return Card::whereNotIn('id', $monthlyIds)->where('type', 'Monthly')->pluck('code', 'id');
+                                                    return Card::whereNotIn('id', $monthlyIds)->where('type', 'Monthly')->where('status', 'Active')->pluck('code', 'id');
                                                 } else {
                                                     $takenIds = DailySale::whereNull('time_out')->pluck('card_id')->toArray();
                                                     $availabelCard = Card::whereNotIn('id', $takenIds)->where('type', 'Daily')->get();
-                                                    return Card::whereNotIn('id', $takenIds)->where('type', 'Daily')->pluck('code', 'id');
+                                                    return Card::whereNotIn('id', $takenIds)->where('type', 'Daily')->where('status', 'Active')->pluck('code', 'id');
                                                 }
                                             })
                                             ->disabled(function($get) {
