@@ -149,7 +149,9 @@ class Staff extends Model
 
     public function hasActiveAttendance()
     {
-        return $this->attendances()->whereNull('check_out')->latest()->first()->exists();
+        return $this->attendances()
+            ->whereNull('check_out')
+            ->exists();
     }
 
     public static function getForm()
