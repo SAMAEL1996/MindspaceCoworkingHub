@@ -261,7 +261,7 @@ class Conference extends Model
 
                                     $set('total_amount', $rate);
                                 })
-                                ->visible(fn($state) :bool => $state),
+                                ->visible(fn($state) => $state ? true : false),
                         ]),
                     FormComponents\Toggle::make('recurring')
                         ->label('Recurring Dates')
