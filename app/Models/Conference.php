@@ -260,7 +260,8 @@ class Conference extends Model
                                     $rate = Conference::getRateAmount((int)$get('package'), (int)$get('duration'), $state);
 
                                     $set('total_amount', $rate);
-                                }),
+                                })
+                                ->visible(fn($state) :bool => $state),
                         ]),
                     FormComponents\Toggle::make('recurring')
                         ->label('Recurring Dates')
