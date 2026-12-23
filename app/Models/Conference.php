@@ -165,11 +165,15 @@ class Conference extends Model
         $dailySale->save();
     }
 
-    public static function getRateAmount(int $packageId, int $duration, int $totalMembers)
+    public static function getRateAmount(int $packageId, int $duration, int $totalMembers = null)
     {
         $amount = 0;
 
         $rates = Rate::getConferenceRates($packageId);
+
+        if(is_null($totalMembers)) {
+            return $amount;
+        }
 
         $additionalPersonCharge = Conference::getAdditionalPersonCharge($packageId, $totalMembers);
 
@@ -260,8 +264,7 @@ class Conference extends Model
                                     $rate = Conference::getRateAmount((int)$get('package'), (int)$get('duration'), $state);
 
                                     $set('total_amount', $rate);
-                                })
-                                ->visible(fn($state) => $state ? true : false),
+                                }),
                         ]),
                     FormComponents\Toggle::make('recurring')
                         ->label('Recurring Dates')
